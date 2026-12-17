@@ -47,6 +47,13 @@ class _JalsaGateState extends State<JalsaGate> {
           key: 'verification-method', value: 'use-permanent-password');
       await bind.mainSetOption(key: 'approve-mode', value: 'password');
     }
+    // faster over weak Sudanese links: low quality + light codec, no scam popup
+    await bind.mainSetUserDefaultOption(key: 'image_quality', value: 'low');
+    await bind.mainSetUserDefaultOption(key: 'codec-preference', value: 'vp8');
+    await bind.mainSetUserDefaultOption(key: 'custom-fps', value: '20');
+    bind.mainSetLocalOption(key: 'show-scam-warning', value: 'N');
+    bind.mainSetLocalOption(key: 'disable-floating-window', value: 'Y');
+    await bind.mainSetOption(key: 'enable-audio', value: 'N');
     bind.mainSetLocalOption(key: 'jalsa-ok', value: _uuid);
     setState(() => _state = 'ok');
   }
