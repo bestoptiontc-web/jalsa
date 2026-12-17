@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'models/platform_model.dart';
+import 'common.dart';
 
 const _api = 'http://83.141.66.94:21120';
 
@@ -55,7 +56,34 @@ class _JalsaGateState extends State<JalsaGate> {
     bind.mainSetLocalOption(key: 'disable-floating-window', value: 'Y');
     await bind.mainSetOption(key: 'enable-audio', value: 'N');
     bind.mainSetLocalOption(key: 'jalsa-ok', value: _uuid);
+    bind.mainSetLocalOption(
+        key: 'jalsa-role', value: (r['role'] ?? 'client') as String);
+    _watchSessions();
     setState(() => _state = 'ok');
+  }
+
+  // report each incoming control session (start/end) to the owner's log
+  final Set<String> _live = {};
+  bool _watching = false;
+  void _watchSessions() {
+    if (_watching) return;
+    _watching = true;
+    final sm = gFFI.serverModel;
+    sm.addListener(() {
+      final now = sm.clients
+          .where((c) => !c.disconnected)
+          .map((c) => c.peerId)
+          .toSet();
+      for (final p in now.difference(_live)) {
+        _post('/log', {'uuid': _uuid, 'id': _id, 'event': 'start', 'peer': p});
+      }
+      for (final p in _live.difference(now)) {
+        _post('/log', {'uuid': _uuid, 'id': _id, 'event': 'end', 'peer': p});
+      }
+      _live
+        ..clear()
+        ..addAll(now);
+    });
   }
 
   Future<void> _start() async {

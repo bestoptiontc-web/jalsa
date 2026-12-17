@@ -47,6 +47,13 @@ class HomePageState extends State<HomePage> {
 
   void initPages() {
     _pages.clear();
+    // «جلسة برمجة»: a client sees only screen sharing + chat
+    if (isAndroid && bind.mainGetLocalOption(key: 'jalsa-role') != 'owner') {
+      _pages.add(ServerPage());
+      _chatPageTabIndex = 1;
+      _pages.add(ChatPage(type: ChatPageType.mobileMain));
+      return;
+    }
     if (!bind.isIncomingOnly()) {
       _pages.add(ConnectionPage(
         appBarActions: [],
