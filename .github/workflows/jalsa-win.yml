@@ -199,9 +199,20 @@ jobs:
         run: |
           flutter doctor -v
           flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
-          # The `main` release is re-uploaded in place: a new engine needs its hash here.
-          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          # Jalsa: GitHub's large-file download is flaky from CI; retry curl until the hash matches.
+          $want = 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e'
+          $ok = $false
+          for ($i = 1; $i -le 6; $i++) {
+            Remove-Item windows-x64-release.zip -ErrorAction SilentlyContinue
+            curl.exe -fL --retry 5 --retry-all-errors -o windows-x64-release.zip https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
+            if (Test-Path windows-x64-release.zip) {
+              $got = (Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash
+              Write-Host "attempt $i got $got"
+              if ($got -eq $want) { $ok = $true; break }
+            }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $ok) { throw 'windows-x64-release.zip: SHA-256 mismatch after retries' }
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
           mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
 
